@@ -13,13 +13,13 @@ class HomePage extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         children: [
           Text(
-            'Document expiry tracker',
+            'Document expiry',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 8),
           const Text(
-            'Save a CNIC, passport, license, or warranty and get a local '
-            'reminder before it lapses. Camera and OCR come next.',
+            'Save a CNIC, passport, license, or warranty and get a reminder '
+            'before the date passes.',
           ),
           const SizedBox(height: 24),
           ...DocumentType.catalog.map(
