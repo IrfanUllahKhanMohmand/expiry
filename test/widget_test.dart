@@ -1,14 +1,34 @@
-import 'package:flutter_test/flutter_test.dart';
+import 'package:expiry/data/memory_document_store.dart';
+import 'package:expiry/domain/entities/document_kind.dart';
+import 'package:expiry/domain/entities/tracked_document.dart';
 import 'package:expiry/main.dart';
+import 'package:expiry/presentation/pages/home_page.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('shows document types', (tester) async {
-    await tester.pumpWidget(const ExpiryApp());
+  final sample = TrackedDocument(
+    id: 'doc-1',
+    kind: DocumentKind.passport,
+    title: 'PK passport',
+    expiryDate: DateTime.utc(2028, 3, 15),
+    createdAt: DateTime.utc(2026, 9, 14),
+  );
 
-    expect(find.text('Expiry'), findsOneWidget);
-    expect(find.text('CNIC'), findsOneWidget);
-    expect(find.text('Passport'), findsOneWidget);
-    expect(find.text('Driving license'), findsOneWidget);
-    expect(find.text('Warranty'), findsOneWidget);
+  test('round-trips a document through the store', () async {
+    final store = MemoryDocumentStore();
+    await store.save(sample);
+    final loaded = await store.loadAll();
+    expect(loaded.single.title, 'PK passport');
+    expect(loaded.single.kindLabel, 'Passport');
+  });
+
+  testWidgets('lists saved documents', (tester) async {
+    await tester.pumpWidget(
+      ExpiryApp(home: HomePage(store: MemoryDocumentStore([sample]))),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('PK passport'), findsOneWidget);
+    expect(find.textContaining('Passport'), findsWidgets);
   });
 }

@@ -1,35 +1,72 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/document_kind.dart';
+import '../../domain/entities/tracked_document.dart';
+import '../../domain/repositories/document_store.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key});
+  const HomePage({super.key, required this.store});
+
+  final DocumentStore store;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Expiry')),
-      body: ListView(
-        padding: const EdgeInsets.all(24),
-        children: [
-          Text(
-            'Document expiry',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Save a CNIC, passport, license, or warranty and get a reminder '
-            'before the date passes.',
-          ),
-          const SizedBox(height: 24),
-          ...DocumentType.catalog.map(
-            (type) => ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(type.label),
-              subtitle: Text(type.hint),
-            ),
-          ),
-        ],
+      body: FutureBuilder<List<TrackedDocument>>(
+        future: store.loadAll(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Could not open saved documents.'));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final documents = snapshot.data!;
+          return ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Text(
+                'Document expiry',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Save a CNIC, passport, license, or warranty and get a reminder '
+                'before the date passes.',
+              ),
+              const SizedBox(height: 24),
+              Text('Saved', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (documents.isEmpty)
+                const Text('Nothing saved on this device yet.')
+              else
+                ...documents.map(
+                  (doc) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(doc.title),
+                    subtitle: Text(
+                      '${doc.kindLabel} · ${doc.expiryDate.toIso8601String().split('T').first}',
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              Text(
+                'You can track',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              ...DocumentType.catalog.map(
+                (type) => ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(type.label),
+                  subtitle: Text(type.hint),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
