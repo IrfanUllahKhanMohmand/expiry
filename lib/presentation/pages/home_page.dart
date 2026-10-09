@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../domain/entities/document_kind.dart';
+import '../../domain/entities/reminder.dart';
 import '../../domain/entities/tracked_document.dart';
 import '../../domain/repositories/document_store.dart';
 
 class HomePage extends StatelessWidget {
-  const HomePage({super.key, required this.store});
+  const HomePage({super.key, required this.store, this.now});
 
   final DocumentStore store;
+  final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
@@ -24,6 +26,8 @@ class HomePage extends StatelessWidget {
           }
 
           final documents = snapshot.data!;
+          final reminders = upcomingReminders(documents, now: now);
+
           return ListView(
             padding: const EdgeInsets.all(24),
             children: [
@@ -37,6 +41,23 @@ class HomePage extends StatelessWidget {
                 'before the date passes.',
               ),
               const SizedBox(height: 24),
+              Text('Reminders', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              if (reminders.isEmpty)
+                const Text('No upcoming reminders yet.')
+              else
+                ...reminders.map(
+                  (reminder) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: Text(reminder.document.title),
+                    subtitle: Text(
+                      '${reminder.daysBefore} day${reminder.daysBefore == 1 ? '' : 's'} before · '
+                      '${_formatDate(reminder.remindAt)}',
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 24),
               Text('Saved', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               if (documents.isEmpty)
@@ -47,7 +68,7 @@ class HomePage extends StatelessWidget {
                     contentPadding: EdgeInsets.zero,
                     title: Text(doc.title),
                     subtitle: Text(
-                      '${doc.kindLabel} · ${doc.expiryDate.toIso8601String().split('T').first}',
+                      '${doc.kindLabel} · ${_formatDate(doc.expiryDate)}',
                     ),
                   ),
                 ),
@@ -70,4 +91,10 @@ class HomePage extends StatelessWidget {
       ),
     );
   }
+}
+
+String _formatDate(DateTime value) {
+  final month = value.month.toString().padLeft(2, '0');
+  final day = value.day.toString().padLeft(2, '0');
+  return '${value.year}-$month-$day';
 }

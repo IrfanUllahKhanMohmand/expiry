@@ -22,13 +22,20 @@ void main() {
     expect(loaded.single.kindLabel, 'Passport');
   });
 
-  testWidgets('lists saved documents', (tester) async {
+  testWidgets('lists saved documents and upcoming reminders', (tester) async {
     await tester.pumpWidget(
-      ExpiryApp(home: HomePage(store: MemoryDocumentStore([sample]))),
+      ExpiryApp(
+        home: HomePage(
+          store: MemoryDocumentStore([sample]),
+          now: DateTime.utc(2026, 9, 23),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('PK passport'), findsOneWidget);
+    expect(find.text('PK passport'), findsWidgets);
     expect(find.textContaining('Passport'), findsWidgets);
+    expect(find.text('Reminders'), findsOneWidget);
+    expect(find.textContaining('30 days before'), findsOneWidget);
   });
 }
