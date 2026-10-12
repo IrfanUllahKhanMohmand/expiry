@@ -4,19 +4,51 @@ import '../../domain/entities/document_kind.dart';
 import '../../domain/entities/reminder.dart';
 import '../../domain/entities/tracked_document.dart';
 import '../../domain/repositories/document_store.dart';
+import 'new_document_page.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.store, this.now});
 
   final DocumentStore store;
   final DateTime? now;
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  late Future<List<TrackedDocument>> _load = widget.store.loadAll();
+
+  Future<void> _openForm() async {
+    final document = await Navigator.of(context).push<TrackedDocument>(
+      MaterialPageRoute(
+        builder: (context) => NewDocumentPage(now: widget.now),
+      ),
+    );
+    if (document == null) {
+      return;
+    }
+    await widget.store.save(document);
+    if (!mounted) {
+      return;
+    }
+    final next = widget.store.loadAll();
+    setState(() {
+      _load = next;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Expiry')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _openForm,
+        tooltip: 'Add document',
+        child: const Icon(Icons.add),
+      ),
       body: FutureBuilder<List<TrackedDocument>>(
-        future: store.loadAll(),
+        future: _load,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return const Center(child: Text('Could not open saved documents.'));
@@ -26,7 +58,7 @@ class HomePage extends StatelessWidget {
           }
 
           final documents = snapshot.data!;
-          final reminders = upcomingReminders(documents, now: now);
+          final reminders = upcomingReminders(documents, now: widget.now);
 
           return ListView(
             padding: const EdgeInsets.all(24),

@@ -3,6 +3,7 @@ import 'package:expiry/domain/entities/document_kind.dart';
 import 'package:expiry/domain/entities/tracked_document.dart';
 import 'package:expiry/main.dart';
 import 'package:expiry/presentation/pages/home_page.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -37,5 +38,28 @@ void main() {
     expect(find.textContaining('Passport'), findsWidgets);
     expect(find.text('Reminders'), findsOneWidget);
     expect(find.textContaining('30 days before'), findsOneWidget);
+  });
+
+  testWidgets('adds a document from the form', (tester) async {
+    final now = DateTime(2026, 10, 12);
+    await tester.pumpWidget(
+      ExpiryApp(
+        home: HomePage(
+          store: MemoryDocumentStore(),
+          now: now,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Add document'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField), 'CNIC renewal');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CNIC renewal'), findsWidgets);
+    expect(find.textContaining('Passport'), findsWidgets);
   });
 }
